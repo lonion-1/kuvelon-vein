@@ -1,0 +1,94 @@
+name: Run
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Profile"
+        required: false
+        default: "default"
+        type: string
+      dry_run:
+        description: "Validate only"
+        required: false
+        default: true
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: run-${{ inputs.slot }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run
+        env:
+          SLOT: ${{ inputs.slot }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MARBLE: ${{ secrets.MARBLE }}
+          LANTERN: ${{ secrets.LANTERN }}
+          PEBBLE: ${{ secrets.PEBBLE }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ "$SLOT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::invalid input"; exit 1; }
+          [ "$(stat -f -c %T /dev/shm)" = "tmpfs" ] || { echo "::error::tmpfs required"; exit 1; }
+          WORK="$(mktemp -d -p /dev/shm run_XXXXXXXX)"; chmod 700 "$WORK"
+          trap 'find "$WORK" -type f -exec shred -u -z -n 1 {} + 2>/dev/null || true; rm -rf "$WORK"' EXIT
+          for v in MARBLE LANTERN PEBBLE; do
+            [ -n "${!v:-}" ] || { echo "::error::missing $v"; exit 1; }
+            echo "::add-mask::${!v}"
+          done
+          read -r REPO_A REPO_B PKGDIR <<< "$PEBBLE"
+          for v in "$REPO_A" "$REPO_B" "$PKGDIR"; do echo "::add-mask::$v"; done
+          git_auth() {
+            local tok="$1"; shift
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$tok" | base64 -w0)" "$@"
+          }
+          git_auth "$MARBLE" clone -q --depth 1 "https://github.com/${REPO_A}.git" "$WORK/a"
+          PKG="$WORK/a/$PKGDIR"
+          CFG="$PKG/slots/$SLOT/vein.toml"; [ -f "$CFG" ] || CFG="$PKG/vein.toml"
+          LST="$PKG/slots/$SLOT/targets.txt"; [ -f "$LST" ] || LST="$PKG/targets.txt"
+          SCP="$PKG/slots/$SLOT/scope.json"; [ -f "$SCP" ] || SCP="$PKG/scope.json"
+          [ -f "$CFG" ] && [ -f "$LST" ] && [ -f "$SCP" ] || { echo "::error::profile not found"; exit 1; }
+          while IFS= read -r line; do
+            line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            [ -n "$line" ] && echo "::add-mask::$line"
+          done < <(cat "$CFG" "$LST" "$SCP" 2>/dev/null || true)
+          ITEMS="$(grep -cvE '^[[:space:]]*(#|$)' "$LST" || true)"
+          echo "items=$ITEMS dry_run=$DRY_RUN"
+          go build -o "$WORK/bin_run" ./cmd/kuvelon-vein
+          if [ "$DRY_RUN" = "true" ]; then
+            set +e; "$WORK/bin_run" -config "$CFG" -seeds "$LST" -scope "$SCP" -dry-run=true >/dev/null 2>&1; RC=$?; set -e
+            echo "dry-run exit=$RC items=$ITEMS"
+            exit "$RC"
+          fi
+          [ "$ITEMS" -gt 0 ] || { echo "::error::empty"; exit 1; }
+          set +e; "$WORK/bin_run" -config "$CFG" -seeds "$LST" -o "$WORK/out.jsonl" -scope "$SCP" >/dev/null 2>&1; RC=$?; set -e
+          LINES=0; [ -f "$WORK/out.jsonl" ] && LINES="$(wc -l < "$WORK/out.jsonl")"
+          echo "exit=$RC lines=$LINES"
+          [ "$LINES" -gt 0 ] || { echo "::error::empty output"; exit 1; }
+          curl -fsSL "https://dl.filippo.io/age/v1.3.2?for=linux/amd64" | tar -xz -C "$WORK"; export PATH="$WORK/age:$PATH"
+          DAY="$(date -u +%Y-%m-%d)"; STAMP="$(date -u +%H%M%S)"
+          gzip -9 -n -c "$WORK/out.jsonl" | age -r "$LANTERN" -o "$WORK/out.jsonl.gz.age"
+          git_auth "$MARBLE" clone -q --depth 1 "https://github.com/${REPO_B}.git" "$WORK/b"
+          DEST="$WORK/b/$PKGDIR/raw/$SLOT/$DAY"; mkdir -p "$DEST"
+          cp "$WORK/out.jsonl.gz.age" "$DEST/out-$STAMP.jsonl.gz.age"
+          (cd "$DEST" && sha256sum "out-$STAMP.jsonl.gz.age" > "out-$STAMP.sha256")
+          printf '{"slot":"%s","day":"%s","lines":%s,"exit":%s}\n' "$SLOT" "$DAY" "$LINES" "$RC" > "$DEST/meta-$STAMP.json"
+          cd "$WORK/b"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PKGDIR/raw/"
+          git diff --staged --quiet && { echo "noop"; exit 0; }
+          git commit -q -m "chore: update $(date -u +%Y%m%dT%H%M%SZ)"
+          git_auth "$MARBLE" push -q origin main
+          echo "pushed=1 lines=$LINES"
