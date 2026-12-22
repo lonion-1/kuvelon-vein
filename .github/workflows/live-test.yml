@@ -1,0 +1,38 @@
+name: Live Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and crawl example.com (real, counts only)
+        run: |
+          go build -o /tmp/kuvelon-vein ./cmd/kuvelon-vein
+          printf 'https://example.com/\n' > /tmp/seeds.txt
+          set +e
+          /tmp/kuvelon-vein -config configs/default.toml -seeds /tmp/seeds.txt -o /tmp/out.jsonl -workers 1 -max-depth 1 2>/tmp/stderr.log
+          code=$?
+          set -e
+          echo "exit=$code"
+          cat /tmp/stderr.log
+          lines=0
+          [ -f /tmp/out.jsonl ] && lines=$(wc -l < /tmp/out.jsonl)
+          echo "lines=$lines"
+          if [ "$lines" -gt 0 ]; then
+            jq -r '.status_code' /tmp/out.jsonl | sort | uniq -c | awk '{print "status_"$2"="$1}'
+            jq -r '.kind' /tmp/out.jsonl | sort | uniq -c | awk '{print "kind_"$2"="$1}'
+          fi
+          exit $code
