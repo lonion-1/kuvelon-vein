@@ -1,0 +1,2 @@
+tracking_params = ["fbclid", "gclid", "gclsrc", "dclid", "_ga", "_gl", "msclkid", "twclid", "ttclid", "igshid", "mc_cid", "mc_eid", "vero_id", "oly_anon_id", "oly_enc_id", "rb_clickid", "s_cid", "yclid", "_hsenc", "_hsmi", "hsCtaTracking", "ml_subscriber", "ml_subscriber_hash", "li_fat_id", "epik"]
+tracking_prefixes = ["utm_"]
