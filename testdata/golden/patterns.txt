@@ -1,0 +1,12 @@
+# Expected pattern-tokenizer outputs: input path -> pattern
+# One case per line, "input => expected". Consumed by dedup golden tests.
+/users/123 => /users/{int}
+/users/456 => /users/{int}
+/users/550e8400-e29b-41d4-a716-446655440000 => /users/{uuid}
+/blog/2026-12-22/hello-world => /blog/{date}/hello-world
+/static/chunk-main.js => /static/chunk-main.js
+/static/chunk-9f2ab41c.js => /static/chunk-9f2ab41c.js
+/api/v1/items/98765 => /api/v1/items/{int}
+/orders/12345/invoice => /orders/{int}/invoice
+/about => /about
+/ => /
