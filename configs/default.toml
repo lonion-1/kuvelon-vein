@@ -1,0 +1,12 @@
+workers = 4
+max_depth = 3
+max_tasks = 10000
+max_samples_per_sig = 3
+rate_per_host = 0.5
+timeout_seconds = 15
+body_cap_bytes = 2097152
+user_agent = "Kuvelon-Vein/1.0"
+max_url_length = 2048
+max_path_depth = 10
+max_query_params = 20
+max_repeat_word = 4
