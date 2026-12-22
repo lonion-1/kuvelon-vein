@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vein-event.v1.json",
+  "title": "vein-event.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "host",
+    "method",
+    "url",
+    "canonical_url",
+    "pattern",
+    "signature",
+    "source",
+    "kind",
+    "status_code",
+    "content_length",
+    "depth",
+    "discovered_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "vein-event.v1",
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "host": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "canonical_url": {
+      "type": "string"
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "string"
+    },
+    "param_keys": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "seed",
+        "html",
+        "form",
+        "js",
+        "manifest",
+        "redirect"
+      ],
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "unknown",
+        "page",
+        "api",
+        "js",
+        "manifest",
+        "static"
+      ],
+      "type": "string"
+    },
+    "origin_url": {
+      "type": "string"
+    },
+    "status_code": {
+      "type": "integer"
+    },
+    "content_type": {
+      "type": "string"
+    },
+    "content_length": {
+      "type": "integer"
+    },
+    "depth": {
+      "type": "integer"
+    },
+    "discovered_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  }
+}
