@@ -1,5 +1,1 @@
-# kuvelon-vein
-
-A small Go library for URL canonicalization, deduplication, and crawl-frontier guardrails.
-
-Authorized testing only.
+![Kuvelon Vein](.github/service-team/file_00000000c9488211a521f64ec10baca7.png)
