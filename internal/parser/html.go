@@ -52,8 +52,10 @@ var (
 	// Attribute name/value inside a tag; value may be double-quoted,
 	// single-quoted, or bare.
 	reAttr = regexp.MustCompile(`(?is)\b(href|src|action|data-src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'` + "`" + `>]+))`)
-	// Inline <script> bodies (no src) for the JS heuristic.
-	reInlineScript = regexp.MustCompile(`(?is)<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>`)
+	// Inline <script> bodies for the JS heuristic. RE2 has no lookahead,
+	// so the opening-tag attributes are captured and src= is rejected in code.
+	reInlineScript = regexp.MustCompile(`(?is)<script\b([^>]*)>(.*?)</script\s*>`)
+	reScriptSrc    = regexp.MustCompile(`(?is)\bsrc\s*=`) 
 )
 
 // extractHTML pulls href/src/action references out of HTML with a streaming
@@ -104,7 +106,10 @@ func extractHTML(base *url.URL, body []byte) []model.Task {
 
 	// Inline scripts often hold API routes the tag scan cannot see.
 	for _, m := range reInlineScript.FindAllSubmatch(body, -1) {
-		for _, t := range extractJS(base, m[1]) {
+		if reScriptSrc.Match(m[1]) {
+			continue
+		}
+		for _, t := range extractJS(base, m[2]) {
 			key := string(t.Source) + "\x00" + t.URL
 			if _, dup := seen[key]; dup {
 				continue
