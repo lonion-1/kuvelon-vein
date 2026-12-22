@@ -26,13 +26,13 @@ jobs:
           /tmp/kuvelon-vein -config configs/default.toml -seeds /tmp/seeds.txt -o /tmp/out.jsonl -workers 1 -max-depth 1 2>/tmp/stderr.log
           code=$?
           set -e
-          echo "exit=$code"
+          echo "exit=$code"; echo "::notice::live_exit=$code"
           cat /tmp/stderr.log
           lines=0
           [ -f /tmp/out.jsonl ] && lines=$(wc -l < /tmp/out.jsonl)
-          echo "lines=$lines"
+          echo "lines=$lines"; echo "::notice::live_lines=$lines"
           if [ "$lines" -gt 0 ]; then
-            jq -r '.status_code' /tmp/out.jsonl | sort | uniq -c | awk '{print "status_"$2"="$1}'
+            jq -r '.status_code' /tmp/out.jsonl | sort | uniq -c | awk '{print "status_"$2"="$1; print "::notice::live_status_"$2"="$1}'
             jq -r '.kind' /tmp/out.jsonl | sort | uniq -c | awk '{print "kind_"$2"="$1}'
           fi
           exit $code
