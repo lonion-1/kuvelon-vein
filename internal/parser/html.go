@@ -55,7 +55,7 @@ var (
 	// Inline <script> bodies for the JS heuristic. RE2 has no lookahead,
 	// so the opening-tag attributes are captured and src= is rejected in code.
 	reInlineScript = regexp.MustCompile(`(?is)<script\b([^>]*)>(.*?)</script\s*>`)
-	reScriptSrc    = regexp.MustCompile(`(?is)\bsrc\s*=`) 
+	reScriptSrc    = regexp.MustCompile(`(?is)\bsrc\s*=`)
 )
 
 // extractHTML pulls href/src/action references out of HTML with a streaming

@@ -19,7 +19,7 @@ func TestPriorityQueueOrder(t *testing.T) {
 	want := []string{
 		"https://example.com/api",
 		"https://example.com/chunk.js",
-		"https://example.com/page",  // FIFO within priority 0
+		"https://example.com/page", // FIFO within priority 0
 		"https://example.com/page2",
 	}
 	for _, u := range want {

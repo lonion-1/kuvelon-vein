@@ -10,9 +10,9 @@ import (
 )
 
 var (
-	ErrInvalidURL    = errors.New("invalid url")
-	ErrUnsupported   = errors.New("unsupported scheme")
-	ErrMissingHost   = errors.New("missing host")
+	ErrInvalidURL  = errors.New("invalid url")
+	ErrUnsupported = errors.New("unsupported scheme")
+	ErrMissingHost = errors.New("missing host")
 )
 
 type Canonicalizer struct {

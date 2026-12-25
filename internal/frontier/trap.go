@@ -14,10 +14,10 @@ var (
 )
 
 type TrapConfig struct {
-	MaxURLLength    int
-	MaxPathDepth    int
-	MaxQueryParams  int
-	MaxRepeatWord   int
+	MaxURLLength   int
+	MaxPathDepth   int
+	MaxQueryParams int
+	MaxRepeatWord  int
 }
 
 type TrapGuard struct {

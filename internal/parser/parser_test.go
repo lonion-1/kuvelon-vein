@@ -39,13 +39,13 @@ func TestExtractHTML(t *testing.T) {
 		source model.Source
 		kind   model.URLKind
 	}{
-		"https://example.com/about":              {model.SourceHTML, model.KindPage},
-		"https://example.com/static/chunk-1.js":  {model.SourceHTML, model.KindJS},
-		"https://example.com/static/app.css":     {model.SourceHTML, model.KindStatic},
-		"https://example.com/embed/widget":       {model.SourceHTML, model.KindPage},
-		"https://example.com/search":             {model.SourceForm, model.KindPage},
-		"https://example.com/api/v1/me":          {model.SourceJS, model.KindAPI},
-		"https://example.com/users/":             {model.SourceJS, model.KindPage},
+		"https://example.com/about":                          {model.SourceHTML, model.KindPage},
+		"https://example.com/static/chunk-1.js":              {model.SourceHTML, model.KindJS},
+		"https://example.com/static/app.css":                 {model.SourceHTML, model.KindStatic},
+		"https://example.com/embed/widget":                   {model.SourceHTML, model.KindPage},
+		"https://example.com/search":                         {model.SourceForm, model.KindPage},
+		"https://example.com/api/v1/me":                      {model.SourceJS, model.KindAPI},
+		"https://example.com/users/":                         {model.SourceJS, model.KindPage},
 		"https://example.com/index.html#/dashboard/settings": {model.SourceHTML, model.KindPage},
 	}
 	for u, want := range checks {
